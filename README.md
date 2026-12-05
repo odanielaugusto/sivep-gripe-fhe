@@ -1,55 +1,46 @@
-# Identificação de risco de óbito em pacientes com SRAG usando criptografia homomórfica
+# Risco de óbito em pacientes com SRAG e criptografia homomórfica
 
-## Introdução
-
-Pacientes hospitalizados com síndrome respiratória aguda grave (SRAG) podem apresentar evoluções diferentes. Identificar aqueles com maior risco de óbito pode ajudar as equipes de saúde a priorizar o acompanhamento e planejar os cuidados.
-
-Modelos de aprendizado de máquina podem ser estudados para apoiar essa identificação a partir de informações registradas sobre os pacientes. O uso de dados de saúde, porém, exige atenção à privacidade. A criptografia homomórfica permite realizar determinadas operações sobre dados cifrados, oferecendo uma alternativa para investigar modelos que processem informações protegidas.
-
-Este trabalho propõe estudar modelos treinados com dados em claro e, depois, executar inferências com dados cifrados por meio do CKKS-ML.
+Este projeto estuda modelos de aprendizado de máquina para classificar a evolução registrada de adultos hospitalizados com síndrome respiratória aguda grave (SRAG). A pesquisa busca contribuir para futuras ferramentas de apoio às equipes de saúde na identificação de pacientes com maior risco de óbito. O uso de CKKS-ML será avaliado para proteger as entradas durante a inferência.
 
 ## Pergunta de pesquisa
 
-Como a inferência com CKKS-ML afeta as previsões e o custo computacional de modelos destinados a estudar a identificação de pacientes hospitalizados com SRAG e maior risco de óbito?
+Como a inferência com CKKS-ML afeta as previsões e o custo computacional de modelos que estudam o risco de óbito registrado em adultos hospitalizados com SRAG?
 
-## Objetivo
+## Dados
 
-Avaliar três modelos de aprendizado de máquina para classificação da evolução registrada em pacientes hospitalizados com SRAG e comparar suas previsões em dados em claro e cifrados. O trabalho busca contribuir para pesquisas sobre ferramentas que possam, futuramente, apoiar equipes de saúde na identificação de pacientes de maior risco, preservando a privacidade das entradas durante o cálculo.
+Os dados são do [SIVEP-Gripe](https://dadosabertos.saude.gov.br/dataset/srag-2019-a-2026), do Ministério da Saúde. Foram selecionadas internações de 2023 a 2025 em notificações de adultos com hospitalização indicada e evolução conhecida. O desfecho compara a evolução registrada como cura com os códigos de óbito.
 
-## Metodologia
+A unidade de análise é a notificação, que não corresponde necessariamente a uma pessoa única. Números de notificação repetidos entre as fontes foram excluídos. A coorte resultante tem 330.964 notificações.
 
-Serão usados registros públicos do [SIVEP-Gripe](https://dadosabertos.saude.gov.br/dataset/srag-2019-a-2026), do Ministério da Saúde, em arquivos a partir de 2023. A análise considerará notificações de adultos com hospitalização e evolução conhecida. A evolução registrada como cura será comparada aos códigos de óbito.
+## Modelos em claro
 
-Serão treinados três modelos com scikit-learn: regressão logística, árvore de decisão e floresta aleatória. Depois, os mesmos modelos serão adaptados ao CKKS-ML para avaliar entradas cifradas. A comparação considerará a capacidade de identificar os óbitos registrados, as diferenças entre as saídas e o tempo de execução.
+Regressão logística, árvore de decisão e floresta aleatória foram treinadas com 108.661 notificações de internações em 2023 e avaliadas em 100.036 de 2024. As variáveis incluem idade, sexo, sintomas e o indicador de saturação inferior a 95%.
 
-A divisão proposta usa internações de 2023 para treino, 2024 para validação e 2025 para teste. A contagem final da coorte ainda precisa ser recalculada considerando apenas arquivos de 2023 em diante.
+| Modelo | AUC em 2024 |
+| --- | ---: |
+| Regressão logística | 0,6912 |
+| Árvore de decisão | 0,6638 |
+| Floresta aleatória | 0,6818 |
 
-## Limitações e situação atual
+Os resultados são exploratórios e as configurações não passaram por busca de parâmetros. O notebook também apresenta precisão média e erro de Brier. A avaliação dos modelos em internações de 2025 ainda não foi realizada; estatísticas agregadas desse ano já foram examinadas.
 
-O SIVEP público contém registros que podem ter sido atualizados após os acontecimentos clínicos. Por isso, a análise será retrospectiva e precisará de validação adicional antes de qualquer uso para apoiar decisões hospitalares.
+## Inferência com CKKS-ML
 
-Os três modelos já passaram por um teste funcional de inferência cifrada com quatro exemplos sintéticos. Ainda faltam o treinamento com o SIVEP e a avaliação sobre os dados do estudo.
+O teste com CKKS-ML usa três modelos treinados em dados sintéticos. Para cada modelo, as classes previstas em claro e na execução cifrada concordaram nos quatro exemplos avaliados. O teste com modelos treinados no SIVEP ainda não foi realizado.
 
-## Organização local
+## Limitações
 
-O repositório no GitHub contém inicialmente apenas este README. Os arquivos abaixo estão na cópia local e serão revisados antes de qualquer publicação.
+As fichas do SIVEP podem ser atualizadas após a internação. Os arquivos públicos usados aqui não permitem confirmar quando cada variável estava disponível. O desfecho não estabelece um prazo fixo nem confirma o local do óbito. Os resultados não validam o uso dos modelos em decisões clínicas.
 
-```text
-sivep-gripe-fhe/
-├── README.md
-├── requirements.txt
-├── .gitignore
-└── notebooks/
-    ├── 01_analise_sivep.ipynb
-    ├── 02_coorte_e_series.ipynb
-    └── 03_ckks_sintetico.ipynb
-```
+## Notebooks
 
-Os notebooks 01 e 02 registram a análise exploratória anterior, que também examinou anos anteriores a 2023. O notebook 03 contém o teste com dados sintéticos. Na cópia local, os arquivos do SIVEP e o ambiente virtual são ignorados pelo Git. No teste, as chaves são geradas em memória.
+- [01_analise_sivep.ipynb](notebooks/01_analise_sivep.ipynb): seleção e descrição dos dados.
+- [02_modelos_sivep.ipynb](notebooks/02_modelos_sivep.ipynb): treinamento e avaliação dos modelos em claro.
+- [03_ckks_sintetico.ipynb](notebooks/03_ckks_sintetico.ipynb): teste de inferência cifrada em dados sintéticos.
 
-## Como executar a análise
+## Como executar
 
-Os comandos abaixo se aplicam à cópia local, onde o arquivo de dependências e os notebooks estão disponíveis para revisão. Use Python 3.12 para criar o ambiente e abri-los:
+As análises de dados e modelos usam Python 3.12. Para criar o ambiente:
 
 ```bash
 python3.12 -m venv .venv
@@ -59,6 +50,11 @@ mkdir -p data
 jupyter lab
 ```
 
-Os arquivos do SIVEP podem ser baixados no [portal do Ministério da Saúde](https://dadosabertos.saude.gov.br/dataset/srag-2019-a-2026) e colocados na pasta `data/`. Os notebooks também procuram os arquivos em `Downloads` ou no diretório indicado pela variável `SIVEP_DATA_DIR`. Para reproduzir integralmente a exploração histórica, são necessárias as versões de 2019 a 2026 descritas nos próprios notebooks.
+Os arquivos não estão no repositório. Para reproduzir os resultados, coloque estas versões em `data/`, em `Downloads` ou no diretório definido pela variável `SIVEP_DATA_DIR`:
 
-O teste com CKKS-ML usa um ambiente separado. As versões e as instruções para reproduzi-lo estão no notebook local `03_ckks_sintetico.ipynb`.
+- [2023: INFLUD23-23-03-2026.csv](https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/SRAG/2023/INFLUD23-23-03-2026.csv)
+- [2024: INFLUD24-23-03-2026.csv](https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/SRAG/2024/INFLUD24-23-03-2026.csv)
+- [2025: INFLUD25-30-11-2026.csv](https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/SRAG/2025/INFLUD25-30-11-2026.csv)
+- [2026: INFLUD26-30-11-2026.parquet](https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/SRAG/2026/INFLUD26-30-11-2026.parquet)
+
+O arquivo de 2026 contribui com notificações de internações de anos anteriores e com a verificação de números repetidos. O notebook de CKKS-ML requer um ambiente compatível e instalação separada da biblioteca, conforme sua [documentação](https://ckksml.org/install.html).

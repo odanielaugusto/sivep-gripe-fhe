@@ -1,0 +1,27 @@
+# Bases, dados derivados e resultados individuais permanecem locais.
+data/
+*.csv
+*.tsv
+*.parquet
+*.feather
+*.joblib
+*.pkl
+*.pickle
+*.npz
+
+# Chaves e dependências distribuídas separadamente.
+*.key
+*.pem
+*.secret
+*.p12
+*.pfx
+*.wheel
+*.whl
+.env
+.env.*
+
+# Ambiente e arquivos temporários.
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store

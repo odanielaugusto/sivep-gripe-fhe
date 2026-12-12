@@ -25,19 +25,26 @@ O SIVEP-Gripe é o sistema de vigilância usado no Brasil para registrar casos e
 | 2025 | 122.267 | Avaliação temporal, aplicando os modelos de 2023 sem novo treino. As estatísticas de 2025 e os resultados com sete campos já eram conhecidos. |
 | Janeiro a junho de 2026 | 50.438 | Comparação suplementar em claro com o primeiro semestre de 2025. |
 
-## Caminho de leitura
+## Onde encontrar os resultados
 
-As saídas agregadas já estão salvas nos notebooks. Para acompanhar o resultado principal, leia **06 → 07 → 05**. A ordem de execução para reproduzir a figura da árvore está indicada abaixo.
+Os notebooks mostram os resultados salvos e podem ser lidos diretamente no GitHub.
 
-| Notebook | Pergunta que responde |
-| --- | --- |
-| [06 · Treinamento e avaliação temporal](notebooks/06_avaliacao_temporal.ipynb) | O que os modelos treinados em 2023 conseguem prever nos anos seguintes? Quanto acrescentam as oito comorbidades? |
-| [07 · Inferência cifrada](notebooks/07_ckks_comorbidades.ipynb) | Quanto o escore muda com a adaptação e a execução cifrada? Quanto tempo cada etapa consome? |
-| [05 · Quantização da idade](notebooks/05_limiares_ckks.ipynb) | Por que algumas fichas mudam de grupo na árvore quando reduzimos a precisão da idade? |
-| [01 · Fontes e seleção das fichas](notebooks/01_analise_sivep.ipynb) | De onde vêm os registros e como foram tratados os números repetidos, os campos sem resposta e as datas? |
-| [02 · Modelos iniciais](notebooks/02_modelos_sivep.ipynb) | Como funcionou a primeira comparação de modelos com sete campos em 2024? |
-| [03 · Teste com dados sintéticos](notebooks/03_ckks_sintetico.ipynb) | Como verificar a instalação do CKKS-ML em um exemplo pequeno? |
-| [04 · Execução cifrada de 2024](notebooks/04_ckks_sivep.ipynb) | Quais previsões cifradas com sete campos serviram de base à análise do notebook 05? |
+- [Desempenho dos modelos](notebooks/06_avaliacao_temporal.ipynb) — O que mudou ao incluir as comorbidades e avaliar os modelos nos anos seguintes ao treino.
+- [Efeito e custo da cifragem](notebooks/07_ckks_comorbidades.ipynb) — Quanto o escore mudou em cada etapa e quanto tempo o cálculo levou.
+- [Por que a árvore mudou de decisão](notebooks/05_limiares_ckks.ipynb) — Como reduzir a precisão da idade mudou o caminho de algumas fichas na árvore.
+
+<details>
+<summary>Ver os sete notebooks em ordem numérica</summary>
+
+- [01 · Fontes e seleção das fichas](notebooks/01_analise_sivep.ipynb)
+- [02 · Treinamento inicial em claro](notebooks/02_modelos_sivep.ipynb)
+- [03 · Teste do CKKS-ML com dados sintéticos](notebooks/03_ckks_sintetico.ipynb)
+- [04 · Execução cifrada com sete campos em 2024](notebooks/04_ckks_sivep.ipynb)
+- [05 · Limiares e quantização da idade](notebooks/05_limiares_ckks.ipynb)
+- [06 · Avaliação temporal com sete e quinze campos](notebooks/06_avaliacao_temporal.ipynb)
+- [07 · Inferência cifrada com sete e quinze campos](notebooks/07_ckks_comorbidades.ipynb)
+
+</details>
 
 ## Como reproduzir
 

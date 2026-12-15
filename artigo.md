@@ -24,7 +24,7 @@ A questão principal é a fidelidade do cálculo, ou seja, quanto se preservam o
 
 ## 2. Fundamentação e trabalhos relacionados
 
-CKKS é o método matemático de Cheon, Kim, Kim e Song (2017) para fazer contas com números cifrados. O resultado decifrado admite pequenas diferenças numéricas. O CKKS-ML adapta um modelo de aprendizado de máquina para esse cálculo. Na execução cifrada, ele usa o OpenFHE, a biblioteca que implementa as operações criptográficas (OpenFHE, 2026). Reunir várias fichas em um lote permite processá-las juntas.
+CKKS é o método matemático de Cheon, Kim, Kim e Song (2017) para fazer contas com números cifrados. O resultado decifrado admite pequenas diferenças numéricas. O CKKS-ML (Ferreira e Terada, 2026) adapta modelos já treinados para esse cálculo. Na execução cifrada, ele usa o OpenFHE, a biblioteca que implementa as operações criptográficas (OpenFHE, 2026). Reunir várias fichas em um lote permite processá-las juntas.
 
 Na regressão logística, o serviço soma os valores da ficha ponderados pelos respectivos pesos e acrescenta uma constante. O hospital decifra a soma e aplica a função sigmoide para obter um escore entre zero e um. A árvore percorre uma sequência de decisões até um grupo final, chamado folha, e usa a proporção de óbitos do treino nesse grupo. A floresta calcula a média dos escores das árvores.
 
@@ -164,6 +164,7 @@ Nos cinco cortes avaliados, cifrar as entradas preservou as classificações do 
 - Baqui, P., Marra, V., Alaa, A. M., Bica, I., Ercole, A. e van der Schaar, M. (2021). Comparing COVID-19 risk factors in Brazil using machine learning: the importance of socioeconomic, demographic and structural factors. *Scientific Reports*, 11, 15591. [DOI](https://doi.org/10.1038/s41598-021-95004-8).
 - Cheon, J. H., Kim, A., Kim, M. e Song, Y. (2017). Homomorphic Encryption for Arithmetic of Approximate Numbers. *ASIACRYPT 2017*, p. 409–437. [DOI](https://doi.org/10.1007/978-3-319-70694-8_15).
 - Collins, G. S. et al. (2024). TRIPOD+AI statement: updated guidance for reporting clinical prediction models that use regression or machine learning methods. *BMJ*, 385, e078378. [DOI](https://doi.org/10.1136/bmj-2023-078378).
+- Ferreira, B. K. e Terada, R. (2026). *ckksml: encrypted inference for machine learning models with CKKS*. Versão 0.1.0. [Código-fonte](https://github.com/ckksml/ckksml).
 - Lages dos Santos, A. et al. (2025). Comparative performance of twelve machine learning models in predicting COVID-19 mortality risk in children: a population-based retrospective cohort study in Brazil. *PeerJ Computer Science*, 11, e2916. [DOI](https://doi.org/10.7717/peerj-cs.2916).
 - Malik, R., Singhal, V., Gottfried, B. e Kulkarni, M. (2021). Vectorized Secure Evaluation of Decision Forests. *Proceedings of PLDI*. [DOI](https://doi.org/10.1145/3453483.3454094).
 - Ministério da Saúde (2023). SIVEP-Gripe. Dicionário de dados da ficha de registro individual de casos de síndrome respiratória aguda grave hospitalizados, 25 de maio de 2023. [Dicionário de dados](https://www.cevs.rs.gov.br/upload/arquivos/202506/10100002-dicionario-de-dados-casos-de-sindrome-respiratoria-aguda-grave-hospitalizados.pdf).

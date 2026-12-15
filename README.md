@@ -2,7 +2,7 @@
 
 Um hospital quer consultar o modelo de outra instituição sem revelar a idade, os sintomas ou as comorbidades de quem está internado. **Quanto muda o escore de óbito quando adaptamos o modelo para esse cálculo e o executamos sobre dados cifrados?** Estudamos essa pergunta em fichas brasileiras de adultos hospitalizados com síndrome respiratória aguda grave (SRAG).
 
-Treinamos os modelos em claro com o scikit-learn. O CKKS-ML adapta o modelo e usa a biblioteca OpenFHE para calcular sobre entradas cifradas pelo método CKKS. No cenário estudado, o hospital guarda a chave para ler o resultado. [Artigo em PDF](FHE_artigo_v4.pdf) · [Texto e referências](artigo.md)
+Treinamos os modelos em claro com o scikit-learn. O [CKKS-ML](https://ckksml.org/about.html#cite), desenvolvido por Bryan Kano Ferreira e Routo Terada, adapta esses modelos e usa o OpenFHE para realizar cálculos sobre dados cifrados com CKKS. No cenário estudado, o hospital guarda a chave para ler o resultado. [Artigo em PDF](FHE_artigo_v4.pdf) · [Texto e referências](artigo.md)
 
 ## O que encontramos
 
@@ -75,7 +75,7 @@ CKKS_LOTE=1024 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 
 **Avaliação em claro.** No Jupyter, selecione o kernel **Python 3.12 (SIVEP)** e execute as células do notebook 06 em ordem. Ele reconstrói o treino e as métricas a partir dos quatro arquivos.
 
-**Inferência cifrada.** Antes de iniciar os notebooks cifrados, abra um terminal com o mesmo ambiente ativado. No macOS ARM, siga a receita do notebook 04 em ordem: compile o OpenFHE e sua interface Python, instale o arquivo autorizado do CKKS-ML 0.1.0 e confirme as importações. Reinicie o kernel se ele já estiver aberto. A distribuição do CKKS-ML exige login. [Instalação do CKKS-ML](https://ckksml.org/install.html)
+**Inferência cifrada.** Antes de iniciar os notebooks cifrados, abra um terminal com o mesmo ambiente ativado. No macOS ARM, siga as instruções do notebook 04 para compilar o OpenFHE e sua interface Python, instalar o [CKKS-ML 0.1.0](https://github.com/ckksml/ckksml) e conferir as importações. Reinicie o kernel se ele já estiver aberto. [Guia de instalação do CKKS-ML](https://ckksml.org/install.html)
 
 Para reproduzir a comparação principal, execute o 07. Ele usa o código de preparo e treino do 06 e processa lotes de até 4.096 fichas. Para reproduzir a figura sobre a idade, execute o 04 em toda a coorte de 2024, com lotes de 1.024, e depois o 05, que lê as previsões gravadas pelo 04. Os dados baixados e as previsões individuais ficam no computador de quem roda a análise.
 

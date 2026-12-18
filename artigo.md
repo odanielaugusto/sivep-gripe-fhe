@@ -6,31 +6,33 @@ Instituto de Tecnologia e Liderança (Inteli), São Paulo, Brasil
 
 ## Abstract
 
-Can a hospital obtain the same risk classification when a service processes encrypted inputs? We trained logistic regression, decision tree and random forest models on 108,661 Brazilian records of adults hospitalized with severe acute respiratory infection in 2023. We assessed 222,303 records with known outcomes from 2024 and 2025. In 2025, adapting the tree with fifteen demographic and clinical fields to CKKS-ML moved 287 records from below the 0.2 threshold to at or above it. Once adapted, each model gave every record the same class with plaintext and encrypted inputs at five thresholds. Encrypted batch processing of all 122,267 records in 2025 took 2.19 s for fifteen-field regression and 245.92 s for the forest. Predictor availability at admission remains unknown.
+Would a hospital flag the same records if a service estimated mortality risk from encrypted inputs? We trained logistic regression, a decision tree and a random forest on 108,661 records of adults hospitalized with severe acute respiratory infection in Brazil in 2023. We compared the original models, their CKKS-ML adaptations in plaintext and encrypted inference on 222,303 records from 2024 and 2025. On the 2025 records, adapting the fifteen-field forest yielded 63 fewer alerts at a threshold of 0.2 but changed 173 classifications. Encryption preserved every adapted model’s classifications at all five thresholds. Local encrypted processing of 122,267 records in batches took 2.19 s for fifteen-field regression and 245.92 s for the corresponding forest. The study cannot establish benefit at admission.
 
 ## Resumo
 
-Um hospital obteria a mesma classificação de risco se um serviço processasse os dados cifrados? Treinamos regressão logística, árvore de decisão e floresta aleatória em 108.661 fichas brasileiras de adultos hospitalizados com síndrome respiratória aguda grave (SRAG) em 2023. Avaliamos 222.303 fichas de 2024 e 2025 com registro de cura ou óbito. Em 2025, adaptamos ao CKKS-ML a árvore com quinze campos demográficos e clínicos. Com isso, 287 fichas antes abaixo do corte de 0,2 passaram a atingir ou ultrapassar esse valor. Após a adaptação, cada modelo deu a cada ficha a mesma classe em claro e sob cifragem nos cinco cortes avaliados. Processar as 122.267 fichas de 2025 em lotes cifrados levou 2,19 s na regressão de quinze campos e 245,92 s na floresta correspondente. A disponibilidade dos campos na admissão permanece desconhecida.
+Um hospital sinalizaria as mesmas fichas se um serviço calculasse o risco de óbito sobre dados cifrados? Treinamos regressão logística, árvore de decisão e floresta aleatória com 108.661 fichas de adultos hospitalizados com síndrome respiratória aguda grave (SRAG) no Brasil em 2023. Em 222.303 fichas de 2024 e 2025, comparamos os modelos originais, as versões adaptadas ao CKKS-ML em claro e a execução cifrada. Nas fichas de 2025, a adaptação da floresta de quinze campos reduziu o total de alertas em 63 no corte de 0,2, mas mudou 173 classificações. Nos cinco cortes, a execução cifrada manteve as classificações dos modelos adaptados. Processar localmente as 122.267 fichas de 2025 em lotes cifrados levou 2,19 s na regressão de quinze campos e 245,92 s na floresta correspondente. O benefício na admissão permanece desconhecido.
 
 **Palavras-chave** — criptografia homomórfica, inferência cifrada, SIVEP-Gripe, avaliação temporal.
 
 ## 1. Introdução
 
-Um hospital pode querer consultar o modelo de outra instituição sem revelar a idade, os sintomas ou as doenças de quem está internado. Com criptografia homomórfica, o fornecedor aplica o modelo aos dados enquanto eles permanecem cifrados. Aplicar um modelo já treinado a uma ficha para obter um escore é o que chamamos de inferência. Só o hospital dispõe da chave para ler a resposta. Investigamos quanto esse procedimento altera o escore de óbito e quanto tempo exige.
+Um hospital quer consultar um modelo de risco de óbito que outra instituição oferece apenas como serviço. Como manter os dados dos pacientes em sigilo? A criptografia homomórfica permite ao fornecedor aplicar o modelo a dados cifrados. Nessa etapa, chamada inferência, só o hospital pode decifrar a resposta.
 
-O escore varia de zero a um. Quanto maior, maior o risco de óbito atribuído pelo modelo. Um corte transforma esse número em uma classe. Por exemplo, no corte de 0,2, uma ficha com escore 0,19 fica abaixo do limiar e outra com 0,21 é sinalizada. Para avaliar o acerto dessa previsão, consultamos o campo de evolução da ficha, quando preenchido com cura ou óbito.
+O escore vai de zero a um e cresce com o risco estimado. No corte de 0,2, uma ficha com escore 0,19 fica abaixo do limiar e outra com 0,21 gera um alerta. Usamos cortes ilustrativos, sem indicação clínica.
 
-A questão principal é a fidelidade do cálculo, ou seja, quanto se preservam os escores e as classes. Também avaliamos se incluir doenças prévias, ou comorbidades, ajuda a identificar os óbitos de 2025.
+Quanto a adaptação do modelo e a execução cifrada alteram os escores e as classificações? Quanto tempo o cálculo exige? Contamos as trocas em cada etapa e distinguimos as duas direções no corte de 0,2. Avaliamos ainda se incluir doenças prévias, ou comorbidades, ajuda a distinguir óbitos de curas.
 
 ## 2. Fundamentação e trabalhos relacionados
 
-CKKS é o método matemático de Cheon, Kim, Kim e Song (2017) para fazer contas com números cifrados. O resultado decifrado admite pequenas diferenças numéricas. O CKKS-ML (Ferreira e Terada, 2026) adapta modelos já treinados para esse cálculo. Na execução cifrada, ele usa o OpenFHE, a biblioteca que implementa as operações criptográficas (OpenFHE, 2026). Reunir várias fichas em um lote permite processá-las juntas.
+O esquema CKKS permite calcular com números cifrados e admite pequenas diferenças após a decifragem (Cheon et al., 2017). O CKKS-ML (Ferreira e Terada, 2026) adapta modelos treinados e usa a biblioteca OpenFHE (2026) para processar várias fichas por vez.
 
-Na regressão logística, o serviço soma os valores da ficha ponderados pelos respectivos pesos e acrescenta uma constante. O hospital decifra a soma e aplica a função sigmoide para obter um escore entre zero e um. A árvore percorre uma sequência de decisões até um grupo final, chamado folha, e usa a proporção de óbitos do treino nesse grupo. A floresta calcula a média dos escores das árvores.
+Naresh e Reddi (2025) usaram regressão logística com CKKS para prever doença cardíaca. Na classificação de câncer com BFV, Sarkar et al. (2023) mediram o tempo de uma consulta e o de centenas de casos. Aqui medimos o custo em lotes, que não informa a espera por uma resposta individual.
 
-Naresh e Reddi (2025) aplicaram regressão logística com CKKS à previsão de doença cardíaca. Sarkar et al. (2023) classificaram cânceres a partir de dados genômicos cifrados com BFV, outro esquema de criptografia homomórfica. Malik et al. (2021) reorganizaram a avaliação de florestas para avaliar várias entradas em conjunto. Neste estudo, isolamos, nas mesmas fichas, a mudança de escore introduzida pela adaptação e a diferença adicional observada após decifrar.
+No sistema COPSE, com o esquema BGV, o cliente reúne os votos das árvores (Malik et al., 2021). Com TFHE, Frery et al. (2024) usaram seis bits nas entradas e nas folhas. Na base de câncer de mama de Wisconsin (WDBC), a acurácia média foi de 95,6% na floresta quantizada sob cifragem e 95,3% na convencional. Acurácias próximas podem esconder mudanças individuais. Por isso comparamos as fichas uma a uma.
 
-No Brasil, Baqui et al. (2021) estudaram fatores associados à mortalidade por COVID-19 no SIVEP-Gripe. Lages dos Santos et al. (2025) compararam doze modelos de mortalidade por COVID-19 em crianças. Nosso estudo abrange adultos hospitalizados com SRAG e avalia as previsões em anos posteriores ao treino (Collins et al., 2024 e Riley et al., 2024).
+Sarpatwar et al. (2021) substituíram conjuntos de árvores por redes neurais para uso com CKKS. A conversão afetou o desempenho, mas as classes da rede coincidiram em claro e sob cifragem. Testamos se essa concordância também ocorre ao preservar as árvores e reduzir a precisão das entradas.
+
+No SIVEP-Gripe, Baqui et al. (2021) estudaram fatores associados à mortalidade por COVID-19 e Lages dos Santos et al. (2025) compararam doze modelos em crianças. Avaliamos adultos com SRAG nos anos seguintes ao treino. Para o relato e a avaliação dos modelos, consultamos Collins et al. (2024) e Riley et al. (2024), respectivamente.
 
 ## 3. Material e método
 
@@ -55,7 +57,7 @@ Os sete campos iniciais foram idade, sexo registrado, febre, tosse, dispneia, de
 
 Treinamos os modelos em claro no scikit-learn (Pedregosa et al., 2011). Todo o preparo e o ajuste usaram as internações de 2023 com os desfechos das versões consultadas. A regressão teve até 300 iterações. A árvore e as dez árvores da floresta fizeram até três divisões sucessivas, com pelo menos 100 fichas de treino por folha. Na floresta, o número de variáveis candidatas por divisão foi a parte inteira da raiz quadrada do total de colunas. Fixamos a semente aleatória em 42 para reprodução.
 
-Na avaliação temporal, aplicamos os modelos a anos posteriores sem novo treino. Exploramos 2024 e comparamos sete e quinze campos em 2025. Já conhecíamos as estatísticas de 2025 e o desempenho com sete campos. Registramos a comparação localmente antes de calcular os escores com quinze campos. A análise de 2026 usou apenas o primeiro semestre e o comparou ao de 2025, em claro.
+Aplicamos os modelos aos anos seguintes sem novo treino. Exploramos 2024 e já conhecíamos as estatísticas de 2025 e o desempenho com sete campos. Antes de calcular os novos escores de 2025, registramos localmente a comparação entre as versões da regressão com quinze e sete campos quanto à capacidade de distinguir óbitos de curas. Publicamos o protocolo junto com os resultados no [notebook 06 de 11/12/2026](https://github.com/odanielaugusto/sivep-gripe-fhe/blob/b4cfdc812984b4e5be2fa0cdace030a5a9c2acf9/notebooks/06_avaliacao_temporal.ipynb). O histórico público não comprova a data do registro local. Comparamos ainda os primeiros semestres de 2025 e 2026 em claro.
 
 Esperávamos que as comorbidades elevassem a área sob a curva ROC (AUC) da regressão em 2025. Em um par aleatório de fichas, uma de óbito e outra de cura, a AUC mede com que frequência o óbito recebe maior escore, com meio crédito por empate. A precisão média (AP) resume a concentração de óbitos ao percorrer a lista do maior para o menor escore. O Brier mede o erro quadrático médio entre o escore e o desfecho (0 ou 1). Para o intervalo de confiança (IC) de 95%, sorteamos 500 amostras de fichas com reposição, comparamos os modelos na mesma amostra sem novo treino e usamos os percentis 2,5 e 97,5 das diferenças.
 
@@ -63,27 +65,33 @@ Medimos a fração de todos os óbitos entre os 10% de fichas com maior escore e
 
 ### 3.3. Modelo de ameaça e execução cifrada
 
-O hospital prepara e cifra as entradas, guarda a chave secreta e decifra a resposta. O fornecedor recebe as entradas cifradas e o material necessário para avaliar seu modelo. Supomos que siga o protocolo, mas tente descobrir os dados recebidos. O cenário exclui adulteração da resposta, computadores comprometidos, metadados e divulgação do escore pelo hospital. O experimento usou notificações públicas.
+O hospital prepara e cifra as entradas, guarda a chave secreta e mantém a resposta decifrada em seu ambiente. O fornecedor detém o modelo em claro e recebe as entradas cifradas e as chaves de avaliação. Supomos que siga o protocolo, embora queira conhecer os dados. Excluímos adulteração de respostas, metadados e computadores comprometidos. Usamos notificações públicas.
 
-Para cada ficha, calculamos o escore do modelo original no scikit-learn. Em seguida, o CKKS-ML simulou o modelo adaptado em claro, com dados legíveis. Por fim, executamos o mesmo cálculo sobre entradas cifradas e deciframos a resposta. Comparar os dois primeiros escores isola a adaptação. Comparar os dois últimos mede o efeito adicional da execução cifrada.
+Na regressão, o hospital decifra uma soma ponderada dos campos com uma constante e aplica a função sigmoide para obter o escore. A árvore devolve as proporções de cura e óbito no grupo final do treino, a folha. Na floresta, o serviço calcula a média dessas proporções sob cifragem. Ao contrário do que ocorre no COPSE, o hospital recebe só a média das dez árvores. Em ambos os casos, normaliza as proporções após decifrá-las e usa a de óbito.
 
-Nas árvores, o hospital quantiza as entradas e cifra os bits usados nas comparações. Com três bits há oito níveis possíveis. Idades diferentes podem receber o mesmo valor, o que muda o ramo seguido em alguns casos. Para definir os níveis, usamos 512 fichas sorteadas do treino e os extremos de cada coluna, sem repetir índices. O ensaio com seis bits foi feito em simulação.
+Nas árvores, o hospital precisa conhecer a escala de cada entrada. Com três bits, aproxima cada valor por um de oito níveis e cifra os bits. Essa quantização pode mudar o ramo seguido na árvore. A escala revela os extremos usados na calibração, que reuniu 512 fichas sorteadas do treino e as fichas com os extremos de cada coluna, sem repetir índices. Testamos seis bits apenas em simulação.
 
-Medimos a diferença absoluta média entre os escores (MAE), o maior erro individual e as mudanças de classe nos cortes de 0,1 a 0,5, em passos de 0,1. Escores iguais ou superiores ao corte recebem a classe positiva.
+A cifragem protege as entradas, mas não garante o sigilo do modelo. Com muitas consultas, o hospital pode estimar efeitos dos campos na regressão ou inferir limites entre folhas (Tramèr et al., 2016). Em outras bases, Sebestyen et al. (2026) imitaram parte das classificações de florestas consultando exemplos do treino. Imitar respostas não implica recuperar os parâmetros originais. Cifrar também o modelo com outra chave, como em Petrean e Potolea (2024), protege-o de um servidor externo. Permanece a questão do que o cliente aprende pelas respostas.
+
+### 3.4. Comparações e tempos
+
+Para cada ficha, comparamos o escore original ao da simulação do CKKS-ML em claro para medir o efeito da adaptação. Depois comparamos a simulação ao escore decifrado para isolar a execução cifrada. Medimos a diferença absoluta média (MAE), a maior diferença absoluta e as trocas de classe em cinco cortes de 0,1 a 0,5, em passos de 0,1. Um escore igual ou superior ao corte gera um alerta.
+
+Agrupamos as fichas com o mesmo escore simulado nas árvores e verificamos se os intervalos dos escores decifrados de grupos consecutivos se sobrepunham. Em análise descritiva posterior, consultamos o desfecho das fichas que cruzaram o corte de 0,2 na adaptação das árvores de quinze campos em 2025.
 
 Após explorar 2024, adotamos 10⁻⁵ (0,00001 na escala do escore) como referência de precisão numérica. Esperávamos MAE de adaptação acima de 10⁻⁵ para as árvores a três bits, diferença máxima de até 10⁻⁵ entre simulação e decifragem com concordância no corte de 0,5 e maior tempo de processamento sob cifragem.
 
 Representamos hospital e fornecedor num Apple M1 (8 GB, macOS nativo), com CKKS-ML 0.1.0, OpenFHE 1.6.1, interface Python 1.6.1.0 e scikit-learn 1.9.1. Limitamos as bibliotecas numéricas a uma thread. Na execução integral usamos lotes de até 4.096 fichas, contra 1.024 no piloto de sete campos. Somamos os tempos por lote em uma passagem cifrada por configuração, com compilação e geração de chaves medidas à parte. Em claro, usamos a mediana de três passagens com lotes preparados.
 
-O circuito da floresta admite mais multiplicações sucessivas que o da regressão. Configuramos 1, 5 e 7 níveis para regressão, árvore e floresta. A dimensão do anel, que determina o tamanho dos polinômios usados no cálculo cifrado, foi de 8.192, 16.384 e 32.768, respectivamente. Esses parâmetros permitem reproduzir o cálculo com o [código do projeto](https://github.com/odanielaugusto/sivep-gripe-fhe) e a [distribuição do CKKS-ML](https://ckksml.org/install.html).
+Para regressão, árvore e floresta, o CKKS-ML usou 1, 5 e 7 níveis de multiplicação e dimensões de anel de 8.192, 16.384 e 32.768, respectivamente. A reprodução requer a distribuição de pesquisa 0.1.0 do CKKS-ML. O [repositório do estudo](https://github.com/odanielaugusto/sivep-gripe-fhe#como-reproduzir) identifica o arquivo pelo SHA-256.
 
 ## 4. Resultados
 
 ### 4.1. Efeito da adaptação e da execução cifrada
 
-Na árvore de quinze campos, 287 das 122.267 fichas de 2025 estavam abaixo do corte de 0,2 no modelo original e passaram a ser sinalizadas após a adaptação. Em seguida, executamos a árvore adaptada com as entradas cifradas. Nessa etapa, nenhuma das 122.267 fichas mudou de classe.
+Na árvore de quinze campos, 287 das 122.267 fichas de 2025 passaram a gerar alerta no corte de 0,2 após a adaptação. Dessas, 43 tinham óbito registrado. Nenhuma ficha deixou de gerar alerta. Na floresta de quinze campos, o total caiu de 88.321 para 88.258. Houve óbito registrado em 9 das 55 fichas que entraram no grupo sinalizado e em 7 das 118 que saíram.
 
-Cada uma das 222.303 fichas (100.036 de 2024 e 122.267 de 2025) recebeu seis previsões cifradas, uma por combinação de modelo e conjunto de campos. Foram 1.333.818 previsões em 330 lotes. A maior diferença entre o escore adaptado em claro e o decifrado foi de 1,52 × 10⁻⁶ na escala de zero a um. Nos cinco cortes, cada modelo adaptado deu a cada ficha a mesma classificação em claro e sob cifragem. A Tabela 2 detalha as versões com quinze campos.
+Cada uma das 222.303 fichas de 2024 e 2025 recebeu seis previsões cifradas, uma por modelo e conjunto de campos. Nas 1.333.818 previsões em 330 lotes, a maior diferença entre a simulação e o escore decifrado foi de 1,52 × 10⁻⁶ (Tabela 2). Nenhuma ficha mudou de classe nessa etapa nos cinco cortes ([notebook 07](https://github.com/odanielaugusto/sivep-gripe-fhe/blob/main/notebooks/07_ckks_comorbidades.ipynb)).
 
 **Tabela 2. Modelos de quinze campos em execução integral. Adaptação compara o modelo original ao adaptado em claro. Execução compara o adaptado em claro ao decifrado. MAE indica a diferença média em valor absoluto. Os tempos abrangem todas as fichas de cada ano.**
 
@@ -96,7 +104,7 @@ Cada uma das 222.303 fichas (100.036 de 2024 e 122.267 de 2025) recebeu seis pre
 | 2025 · Árvore | 2,82 × 10⁻³ | 1,82 × 10⁻¹¹ | 1,22 × 10⁻¹⁰ | 0,005 | 31,76 |
 | 2025 · Floresta | 4,62 × 10⁻⁴ | 1,55 × 10⁻¹¹ | 8,63 × 10⁻¹¹ | 0,036 | 245,92 |
 
-Na árvore de sete campos, a quantização só alterou a coluna da idade. Substituir apenas essa coluna na árvore original reproduziu todos os escores simulados e as 2.613 mudanças de folha de 2024. Por exemplo, 2.333 fichas sinalizadas pelo modelo original no corte de 0,1 deixaram de sê-lo após a adaptação. Seu escore caiu de cerca de 0,170 para 0,076. Entre elas, 295 tinham óbito registrado. Nas outras 280, subiu de 0,108 para 0,287 (Figura 1).
+Na árvore de sete campos, quantizar só a idade reproduziu todos os escores simulados e as 2.613 mudanças de folha de 2024. Em 2.333 fichas, 295 delas com óbito registrado, o escore caiu de cerca de 0,170 para 0,076 e deixou de gerar alerta no corte de 0,1. Nas outras 280, subiu de 0,108 para 0,287 (Figura 1).
 
 ![Mudanças de folha e erro após decifrar na árvore de sete campos](figuras/fidelidade-arvore.png)
 
@@ -104,7 +112,9 @@ Na árvore de sete campos, a quantização só alterou a coluna da idade. Substi
 
 No piloto da árvore de sete campos, 30.514 fichas empataram no mesmo escore. Após decifrar, diferenças mínimas desfizeram empates e a AP passou de 0,34798 para 0,36003. Arredondar os escores a oito casas decimais restabeleceu os empates e a AP de 0,34798.
 
-Com três bits, os oito níveis de idade iam de 18 a 117 anos, em passos de aproximadamente 14,14 anos. Os indicadores binários mantiveram seus valores. Em 2025, com quinze campos, a quantização mudou a folha de 3.385 fichas na árvore e de 5.348 em pelo menos uma árvore da floresta. Mudar de folha só altera a classe se o novo escore atravessar o corte escolhido.
+Os oito níveis de idade iam de 18 a 117 anos, em passos de cerca de 14,14 anos. Os indicadores binários não mudaram. Com quinze campos em 2025, 3.385 fichas mudaram de folha na árvore e 5.348 em pelo menos uma árvore da floresta. Mudar de folha só altera a classe se o escore cruzar o corte.
+
+Na árvore de quinze campos em 2025, os oito grupos de escore simulado continuaram separados após decifrar. Não testamos a reconstrução do modelo pelo hospital.
 
 Ao passar de três para seis bits, o número de níveis possíveis por entrada subiu de oito para 64. Na simulação de quinze campos de 2024, essa mudança zerou o MAE da adaptação da árvore. Na floresta, o MAE caiu de 0,0004655 para 0,0000409 e as mudanças de classe no corte de 0,2, de 146 para 15.
 
@@ -119,6 +129,10 @@ Na regressão e na árvore, cifrar as entradas foi a etapa mais demorada. Na flo
 | Regressão | 1,995 | 0,057 | 0,112 | 2,190 |
 | Árvore | 21,747 | 9,255 | 0,628 | 31,763 |
 | Floresta | 58,061 | 186,447 | 1,224 | 245,923 |
+
+A cifragem aumentou o tempo nos três modelos. Na WDBC, Frery et al. (2024, Tabela 1) relataram latências de 1,18 s na árvore e 30,74 s na floresta de 50 árvores. A floresta também custou mais aqui (Tabela 3). Nossos 31,76 s e 245,92 s correspondem a 30 lotes por modelo. Máquinas, cargas e modelos distintos impedem comparar a velocidade dos esquemas.
+
+Parte da medição coincidiu com verificações de dados na máquina. O perfil `128_classic` indica a meta de 128 bits de segurança contra ataques clássicos. A cifragem é aleatória e os erros observados valem para as chaves e lotes usados.
 
 ### 4.3. Desempenho em claro e efeito das comorbidades
 
@@ -135,7 +149,7 @@ Uma execução fiel ainda pode reproduzir previsões imprecisas. Em 2025, acresc
 | Floresta | 7 | 0,6704 | 0,3432 | 0,1623 | 19,71% |
 | Floresta | 15 | 0,6701 | 0,3447 | 0,1632 | 19,55% |
 
-A árvore usou as mesmas divisões nas duas versões e não selecionou nenhuma comorbidade. Na floresta, as novas colunas mudaram as variáveis candidatas a cada divisão. Os dados foram compatíveis tanto com pequeno ganho como com pequena perda de AUC. O Brier aumentou 0,00091 (IC 95% de 0,00080 a 0,00104).
+A árvore manteve as mesmas divisões e não usou comorbidades. Na floresta, as novas colunas mudaram as variáveis candidatas a cada divisão. A diferença de AUC antes do arredondamento da tabela foi de −0,000359 (quinze menos sete campos, IC 95% de −0,001971 a 0,001215). O intervalo inclui zero e admite pequena perda ou pequeno ganho. O Brier aumentou 0,00091 (IC 95% de 0,00080 a 0,00104).
 
 No primeiro semestre de 2025, a AUC da regressão de quinze campos foi de 0,6940, ante 0,6893 no mesmo período de 2026. A superestimação média passou de 1,38 para 3,96 pontos percentuais (Figura 2). Em 2026, o modelo estimou 24,44% de óbitos, frente a 20,48% observados entre as fichas de evolução conhecida. A fração com evolução desconhecida subiu de 5,09% para 9,01%.
 
@@ -145,19 +159,23 @@ No primeiro semestre de 2025, a AUC da regressão de quinze campos foi de 0,6940
 
 ## 5. Discussão e limitações
 
-Os resultados atenderam aos três critérios técnicos. Nas árvores, o MAE da adaptação a três bits superou 10⁻⁵. A diferença máxima após decifrar ficou abaixo de 10⁻⁵ e a concordância abrangeu até os cortes mais baixos, que sinalizam mais fichas. Todos os modelos levaram mais tempo sob cifragem.
+Com três bits, o MAE da adaptação das árvores superou 10⁻⁵. Após decifrar, o erro adicional máximo ficou abaixo de 10⁻⁵. Como em Sarpatwar et al. (2021), as classes do modelo adaptado se mantiveram. No corte de 0,5, nem a árvore nem a floresta geraram alertas em 2024 ou 2025. A concordância se manteve nos cortes menores, inclusive com alertas. Isso não garante a mesma fila de 10%, que depende dos empates e foi avaliada só em claro.
 
 As fichas não registram quais informações estavam disponíveis na admissão. O SIVEP-Gripe permite atualizar uma ficha sem guardar o histórico de cada campo. Em 2024, 3.563 óbitos com datas interpretáveis ocorreram no dia da internação ou no seguinte. Em 10.271 fichas de óbito, a primeira digitação ocorreu após a data da morte. Mesmo entre as 30.270 fichas de 2025 digitadas até o dia seguinte à internação, a regressão de quinze campos estimou 24,63% de óbitos em média, diante de 19,23% registrados (AUC de 0,6829). No recorte de 105.011 fichas de SRAG explicitamente não adquirida no hospital, a AUC foi de 0,6923.
 
 O preenchimento das comorbidades variou em 2025. A cada 100 campos, cerca de 57 traziam sim ou não nas fichas de evolução conhecida e 46 nas demais. Os intervalos por ficha não incorporam a correlação entre notificações da mesma pessoa ou do mesmo hospital. A comparação entre semestres é descritiva.
 
-Parte da medição coincidiu com verificações de dados na máquina. Rede e tempo de espera exigiriam medidas próprias. O perfil `128_classic` indica a meta de segurança configurada na biblioteca, de 128 bits contra ataques clássicos. Como a cifragem é aleatória, os erros máximos observados valem para as chaves e os lotes usados.
+### 5.1. O que um hospital poderia verificar
 
-Um corte de 0,1 seleciona todas as fichas com escore de pelo menos 0,1. Já a fila de 10% tem um número fixo de vagas e depende da ordem entre os escores. Essa fila foi avaliada apenas em claro. Para medir benefício na admissão, seria necessário registrar prospectivamente os dados disponíveis, definir um prazo para o desfecho e comparar decisões com e sem o escore.
+No corte de 0,2, a floresta adaptada de quinze campos sinalizou 72,2% das fichas de 2025. Se cada alerta exigisse revisão, seriam mais de sete revisões a cada dez fichas. O saldo de 63 alertas a menos encobriu 173 trocas. Só a comparação ficha a ficha mostra quais casos perderam o alerta.
+
+Propomos uma avaliação silenciosa de novos casos, sem exibir alertas à equipe (Tikhomirov et al., 2026). Comparar os três cálculos exigiria um ambiente de auditoria com acesso autorizado ao modelo e às fichas. Na consulta habitual, o serviço só devolveria a resposta cifrada.
+
+O hospital definiria antes o momento da previsão, o corte, o prazo para observar óbitos e os limites de demora e falhas. Usaria só os dados disponíveis naquele momento e mediria o volume de alertas, a parcela de óbitos sinalizada e o tempo de resposta com fila e rede. Avaliar benefício exigiria comparar o atendimento com e sem o escore.
 
 ## 6. Conclusão
 
-Nos cinco cortes avaliados, cifrar as entradas preservou as classificações do modelo adaptado em todas as fichas de 2024 e 2025. A adaptação das árvores mudou classificações e, na árvore de sete campos, quantizar só a idade explicou as mudanças de folha de 2024. A regressão de quinze campos reuniu o menor tempo cifrado e a maior AUC entre os modelos de quinze campos. Ela serve de referência para um estudo que registre os dados na admissão e acompanhe os desfechos a partir desse momento. O efeito de usá-la na priorização de pacientes permanece em aberto.
+A execução cifrada preservou as classes dos modelos adaptados nos cinco cortes. A quantização das árvores mudou quais fichas geravam alerta. Por isso, o hospital precisa conferir as trocas ficha a ficha. Entre os modelos de quinze campos, a regressão teve a maior AUC em 2025 e o menor tempo cifrado. Seu benefício na admissão permanece em aberto.
 
 ## Referências
 
@@ -165,6 +183,7 @@ Nos cinco cortes avaliados, cifrar as entradas preservou as classificações do 
 - Cheon, J. H., Kim, A., Kim, M. e Song, Y. (2017). Homomorphic Encryption for Arithmetic of Approximate Numbers. *ASIACRYPT 2017*, p. 409–437. [DOI](https://doi.org/10.1007/978-3-319-70694-8_15).
 - Collins, G. S. et al. (2024). TRIPOD+AI statement: updated guidance for reporting clinical prediction models that use regression or machine learning methods. *BMJ*, 385, e078378. [DOI](https://doi.org/10.1136/bmj-2023-078378).
 - Ferreira, B. K. e Terada, R. (2026). *ckksml: encrypted inference for machine learning models with CKKS*. Versão 0.1.0. [Código-fonte](https://github.com/ckksml/ckksml).
+- Frery, J. et al. (2024). Privacy-Preserving Tree-Based Inference with TFHE. *Mobile, Secure, and Programmable Networking*, p. 139–156. [DOI](https://doi.org/10.1007/978-3-031-52426-4_10). [Tabela 1](https://arxiv.org/pdf/2303.01254#page=14).
 - Lages dos Santos, A. et al. (2025). Comparative performance of twelve machine learning models in predicting COVID-19 mortality risk in children: a population-based retrospective cohort study in Brazil. *PeerJ Computer Science*, 11, e2916. [DOI](https://doi.org/10.7717/peerj-cs.2916).
 - Malik, R., Singhal, V., Gottfried, B. e Kulkarni, M. (2021). Vectorized Secure Evaluation of Decision Forests. *Proceedings of PLDI*. [DOI](https://doi.org/10.1145/3453483.3454094).
 - Ministério da Saúde (2023). SIVEP-Gripe. Dicionário de dados da ficha de registro individual de casos de síndrome respiratória aguda grave hospitalizados, 25 de maio de 2023. [Dicionário de dados](https://www.cevs.rs.gov.br/upload/arquivos/202506/10100002-dicionario-de-dados-casos-de-sindrome-respiratoria-aguda-grave-hospitalizados.pdf).
@@ -172,5 +191,10 @@ Nos cinco cortes avaliados, cifrar as entradas preservou as classificações do 
 - Naresh, V. S. e Reddi, S. (2025). Exploring the future of privacy-preserving heart disease prediction: a fully homomorphic encryption-driven logistic regression approach. *Journal of Big Data*, 12, 52. [DOI](https://doi.org/10.1186/s40537-025-01098-6).
 - OpenFHE (2026). OpenFHE 1.6.1. [Versão 1.6.1](https://github.com/openfheorg/openfhe-development/releases/tag/v1.6.1).
 - Pedregosa, F. et al. (2011). Scikit-learn: Machine Learning in Python. *Journal of Machine Learning Research*, 12, p. 2825–2830. [Artigo](https://jmlr.org/papers/v12/pedregosa11a.html).
+- Petrean, D.-E. e Potolea, R. (2024). Random forest evaluation using multi-key homomorphic encryption and lookup tables. *International Journal of Information Security*. [DOI](https://doi.org/10.1007/s10207-024-00823-1).
 - Riley, R. D. et al. (2024). Evaluation of clinical prediction models (part 2): how to undertake an external validation study. *BMJ*, 384, e074820. [DOI](https://doi.org/10.1136/bmj-2023-074820).
 - Sarkar, E. et al. (2023). Privacy-preserving cancer type prediction with homomorphic encryption. *Scientific Reports*, 13, 1661. [DOI](https://doi.org/10.1038/s41598-023-28481-8).
+- Sarpatwar, K. et al. (2021). Efficient Encrypted Inference on Ensembles of Decision Trees. *Preprint*. [arXiv:2103.03411](https://arxiv.org/abs/2103.03411).
+- Sebestyen, H. et al. (2026). Security Evaluation of Classical Machine Learning Models Under Poisoning, Evasion, and Model Extraction Attacks. *Applied Sciences*, 16, 8918. [DOI](https://doi.org/10.3390/app16188918).
+- Tikhomirov, L. et al. (2026). A scoping review of silent trials for medical artificial intelligence. *Nature Health*, 1, p. 532–554. [DOI](https://doi.org/10.1038/s44360-025-00048-z).
+- Tramèr, F. et al. (2016). Stealing Machine Learning Models via Prediction APIs. *USENIX Security 16*. [Artigo](https://www.usenix.org/conference/usenixsecurity16/technical-sessions/presentation/tramer).

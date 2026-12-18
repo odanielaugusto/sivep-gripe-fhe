@@ -1,6 +1,6 @@
 # Inferência cifrada com SIVEP-Gripe e CKKS-ML
 
-Um hospital quer consultar o modelo de outra instituição sem revelar a idade, os sintomas ou as comorbidades de quem está internado. **Quanto muda o escore de óbito quando adaptamos o modelo para esse cálculo e o executamos sobre dados cifrados?** Estudamos essa pergunta em fichas brasileiras de adultos hospitalizados com síndrome respiratória aguda grave (SRAG).
+Um hospital quer consultar o modelo de outra instituição sem revelar a idade, os sintomas ou as comorbidades de quem está internado. **Quanto a adaptação do modelo e a execução cifrada alteram os escores de óbito e as classificações? Quanto tempo o cálculo exige?** Estudamos essa pergunta em fichas brasileiras de adultos hospitalizados com síndrome respiratória aguda grave (SRAG).
 
 Treinamos os modelos em claro com o scikit-learn. O [CKKS-ML](https://ckksml.org/about.html#cite), desenvolvido por Bryan Kano Ferreira e Routo Terada, adapta esses modelos e usa o OpenFHE para realizar cálculos sobre dados cifrados com CKKS. No cenário estudado, o hospital guarda a chave para ler o resultado. [Artigo em PDF](FHE_artigo_v4.pdf) · [Texto e referências](artigo.md)
 
@@ -12,7 +12,17 @@ Para cada ficha, calculamos três vezes o escore, um número de 0 a 1 que cresce
 - **A execução cifrada preservou as classificações do modelo adaptado.** Nas 222.303 fichas de 2024 e 2025, a maior diferença entre o escore adaptado em claro e o decifrado foi de 0,00000152. Para cada modelo, os dois modos sinalizaram as mesmas fichas em cada um dos cortes de 0,1 a 0,5, em passos de 0,1.
 - **O tempo dependeu do modelo.** Com quinze campos, processar em lotes todas as 122.267 fichas de 2025 levou 2,19 s na regressão e 245,92 s na floresta. O maior custo foi cifrar as entradas na regressão e avaliar o modelo na floresta. Os tempos são de uma passagem local em um Apple M1 que representou hospital e fornecedor, sem transmissão pela rede.
 
-**O que isso permite dizer sobre o hospital?** Em 2025, os 10% de fichas com os maiores escores da regressão em claro concentraram 19,59% dos óbitos com sete campos e 19,98% com quinze. Assim, mesmo na versão com comorbidades, cerca de quatro em cada cinco óbitos ficaram fora dessa seleção. Essa fila fixa de 10% foi avaliada em claro. A ficha pode ser atualizada e não registra quando cada campo ficou disponível. Verificar se o escore melhora as decisões na admissão exige observar as informações e o atendimento naquele momento.
+## O que um hospital poderia avaliar antes de usar o serviço?
+
+**Quais fichas mudam de classificação?** Em 2025, no corte de 0,2, a floresta de quinze campos passou de 88.321 para 88.258 alertas após a adaptação. Olhar apenas o total mostraria 63 alertas a menos. A comparação ficha a ficha revelou **173 mudanças**. A floresta passou a sinalizar 55 fichas e deixou de sinalizar 118. A execução cifrada manteve os mesmos 88.258 alertas, **72,2% das 122.267 fichas**. Se cada alerta exigisse revisão, seriam mais de sete revisões a cada dez fichas. O corte serve de exemplo.
+
+**O que aconteceu com as fichas que mudaram de grupo?** Em uma análise posterior, encontramos óbito registrado em 9 das 55 que entraram e em 7 das 118 que saíram. Esses números descrevem os desfechos observados, sem indicar o que teria acontecido se a equipe tivesse recebido os alertas. A última célula do [notebook 07](notebooks/07_ckks_comorbidades.ipynb) reproduz a contagem.
+
+**O que fica em sigilo?** O fornecedor calcula com entradas cifradas. O hospital decifra a soma ponderada com uma constante na regressão, as proporções de cura e óbito no grupo final da árvore ou a média dessas proporções na floresta. Ele também precisa conhecer a escala usada para quantizar as entradas das árvores. Consultas repetidas podem revelar padrões do modelo. O protocolo não garante o sigilo do modelo perante o hospital.
+
+**O escore ajudaria na admissão?** Ainda não sabemos. Na regressão de quinze campos em claro, os 10% de fichas com maior escore concentraram 19,98% dos óbitos de 2025. Cerca de quatro em cada cinco ficaram fora da seleção. Essa fila de tamanho fixo é diferente de um corte no escore. O SIVEP-Gripe tampouco informa quando cada campo ficou disponível.
+
+Um hospital poderia começar com uma **avaliação silenciosa**, sem exibir alertas à equipe nem mudar o atendimento. A comparação dos três cálculos exigiria acesso autorizado aos modelos e às fichas em ambiente de auditoria. O hospital registraria os dados disponíveis no momento da previsão e acompanharia os desfechos de quem entrou ou saiu do grupo sinalizado. O teste estimaria a carga de revisão pelo número de alertas e mediria falhas e tempo de resposta com fila e rede. O estudo atual é retrospectivo.
 
 ## Dados e avaliação
 
@@ -27,7 +37,7 @@ O SIVEP-Gripe é o sistema de vigilância usado no Brasil para registrar casos e
 
 ## Onde encontrar os resultados
 
-Os notebooks mostram os resultados salvos e podem ser lidos diretamente no GitHub.
+Os notebooks mostram os resultados salvos e podem ser lidos diretamente no GitHub. O [primeiro registro público da comparação entre sete e quinze campos](https://github.com/odanielaugusto/sivep-gripe-fhe/blob/b4cfdc812984b4e5be2fa0cdace030a5a9c2acf9/notebooks/06_avaliacao_temporal.ipynb), de 11/12/2026, já incluía os resultados. A data da definição local da comparação não é verificável pelo histórico público.
 
 - [Desempenho dos modelos](notebooks/06_avaliacao_temporal.ipynb) — O que mudou ao incluir as comorbidades e avaliar os modelos nos anos seguintes ao treino.
 - [Efeito e custo da cifragem](notebooks/07_ckks_comorbidades.ipynb) — Quanto o escore mudou em cada etapa e quanto tempo o cálculo levou.
@@ -75,7 +85,9 @@ CKKS_LOTE=1024 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 
 **Avaliação em claro.** No Jupyter, selecione o kernel **Python 3.12 (SIVEP)** e execute as células do notebook 06 em ordem. Ele reconstrói o treino e as métricas a partir dos quatro arquivos.
 
-**Inferência cifrada.** Antes de iniciar os notebooks cifrados, abra um terminal com o mesmo ambiente ativado. No macOS ARM, siga as instruções do notebook 04 para compilar o OpenFHE e sua interface Python, instalar o [CKKS-ML 0.1.0](https://github.com/ckksml/ckksml) e conferir as importações. Reinicie o kernel se ele já estiver aberto. [Guia de instalação do CKKS-ML](https://ckksml.org/install.html)
+**Inferência cifrada.** Para reproduzir o ambiente da execução, é preciso obter a distribuição de pesquisa `ckksml-0.1.0-py3-none-any.whl` usada neste estudo. No macOS, confira sua integridade com `shasum -a 256 ckksml-0.1.0-py3-none-any.whl`. O SHA-256 do arquivo usado foi `6e2388aa1a36241a874c67f11b5eb48d1ab6537a10c0d0c3dcd9b9dc511dce50`.
+
+No macOS ARM, siga as instruções do [notebook 04](notebooks/04_ckks_sivep.ipynb) para compilar o OpenFHE e a interface Python, instalar o arquivo e conferir as importações. Reinicie o kernel se ele já estiver aberto. A versão pública [0.1.0rc1](https://pypi.org/project/ckksml/0.1.0rc1/) é uma distribuição posterior. Os tempos e escores deste estudo correspondem ao arquivo identificado acima.
 
 Para reproduzir a comparação principal, execute o 07. Ele usa o código de preparo e treino do 06 e processa lotes de até 4.096 fichas. Para reproduzir a figura sobre a idade, execute o 04 em toda a coorte de 2024, com lotes de 1.024, e depois o 05, que lê as previsões gravadas pelo 04. Os dados baixados e as previsões individuais ficam no computador de quem roda a análise.
 

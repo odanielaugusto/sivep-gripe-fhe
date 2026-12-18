@@ -2,7 +2,7 @@
 
 Um hospital quer consultar o modelo de outra instituição sem revelar a idade, os sintomas ou as comorbidades de quem está internado. **Quanto a adaptação do modelo e a execução cifrada alteram os escores de óbito e as classificações? Quanto tempo o cálculo exige?** Estudamos essa pergunta em fichas brasileiras de adultos hospitalizados com síndrome respiratória aguda grave (SRAG).
 
-Treinamos os modelos em claro com o scikit-learn. O [CKKS-ML](https://ckksml.org/about.html#cite), desenvolvido por Bryan Kano Ferreira e Routo Terada, adapta esses modelos e usa o OpenFHE para realizar cálculos sobre dados cifrados com CKKS. No cenário estudado, o hospital guarda a chave para ler o resultado. [Artigo em PDF](FHE_artigo_v4.pdf) · [Texto e referências](artigo.md)
+Treinamos os modelos em claro com o scikit-learn. O [CKKS-ML](https://ckksml.org/about.html#cite), desenvolvido por Bryan Kano Ferreira e Routo Terada, adapta esses modelos e usa o OpenFHE para realizar cálculos sobre dados cifrados com CKKS. No cenário estudado, o hospital guarda a chave para ler o resultado. [Artigo em PDF](FHE_artigo.pdf) · [Texto e referências](artigo.md)
 
 ## O que encontramos
 
